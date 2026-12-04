@@ -1,26 +1,24 @@
 services:
   - type: web
     name: umbrella-engine
-    runtime: image
+    runtime: docker
     repo: https://github.com/votre-username/umbrella-pdf-engine
     plan: starter
     region: frankfurt
     dockerfilePath: ./Dockerfile
     dockerContext: .
+    healthCheckPath: /health
+    autoDeploy: true
     envVars:
       - key: PORT
         value: 10000
-      - key: PYTHONUNBUFFERED
-        value: "1"
-      - key: OMP_NUM_THREADS
-        value: "1"
-      - key: MKL_NUM_THREADS
-        value: "1"
-      - key: OPENBLAS_NUM_THREADS
-        value: "1"
-      - key: NUMBA_CACHE_DIR
-        value: /tmp/numba_cache
-      - key: TMPDIR
-        value: /tmp/umbrella
-    healthCheckPath: /
-    autoDeploy: true
+      - key: ENV
+        value: production
+      - key: CORS_ORIGINS            # à adapter à votre domaine
+        value: https://umbrella-free-pdf.onrender.com
+      - key: ADMIN_PASSWORD          # à définir dans le dashboard Render
+        sync: false
+      - key: SECRET_KEY              # généré automatiquement
+        generateValue: true
+      - key: DEEPSEEK_API_KEY        # optionnel : active l'IA (sinon mode hors ligne)
+        sync: false

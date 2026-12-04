@@ -18,3 +18,8 @@ __pycache__/
 
 # Ignorer le fichier de config Render (Docker n'en a pas besoin à l'intérieur)
 render.yaml
+
+tests/
+.pytest_cache/
+.env
+*.md

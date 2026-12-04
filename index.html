@@ -3,7 +3,7 @@
 <head>
    <meta charset="UTF-8">
    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
-   <title>Umbrella PDF Engine v3.0 | Pro Ecosystem</title>
+   <title>Umbrella PDF Engine v3.1 | Pro Ecosystem</title>
 
    <link rel="manifest" href="assets/manifest.json">
    <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
@@ -26,6 +26,19 @@
        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
        pdfjsLib.GlobalWorkerOptions.standardFontDataUrl = 'https://unpkg.com/pdfjs-dist@3.11.174/standard_fonts/';
    </script>
+   <meta name="color-scheme" content="light dark">
+   <script>
+       (function () {
+           try {
+               var t = localStorage.getItem('umb-theme') || (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+               document.documentElement.setAttribute('data-theme', t);
+               if (localStorage.getItem('umb-sb') === '1' && window.innerWidth > 720) document.documentElement.classList.add('sb-collapsed');
+           } catch (e) { /* stockage indisponible */ }
+       })();
+   </script>
+   <link rel="preconnect" href="https://fonts.googleapis.com">
+   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
    <style>
        :root {
            --primary: #311038;
@@ -313,6 +326,7 @@
     }
 
    </style>
+   <link rel="stylesheet" href="/static/css/modern.css">
 </head>
 <body>
 <!-- Version compacte de la bannière avec lien MediaFire -->
@@ -399,6 +413,19 @@
                 <button class="action-btn" onclick="showToast('Fonctionnalité à venir')"><i class="fa fa-compress"></i> Batch Compress</button>
             </div>
         </div>
+        <div class="accordion-item">
+            <button class="accordion-header">7. Advanced Tools <i class="fa fa-chevron-down chevron"></i></button>
+            <div class="accordion-content">
+                <button class="action-btn" onclick="UmbrellaTools.open('rotate')"><i class="fa fa-redo-alt"></i> Rotate pages</button>
+                <button class="action-btn" onclick="UmbrellaTools.open('numbers')"><i class="fa fa-list-ol"></i> Page numbers</button>
+                <button class="action-btn" onclick="UmbrellaTools.open('hf')"><i class="fa fa-heading"></i> Header &amp; footer</button>
+                <button class="action-btn" onclick="UmbrellaTools.open('totext')"><i class="fa fa-file-alt"></i> PDF to Text / MD</button>
+                <button class="action-btn" onclick="UmbrellaTools.open('redact')"><i class="fa fa-user-secret"></i> Redact PDF</button>
+                <button class="action-btn" onclick="UmbrellaTools.open('meta')"><i class="fa fa-tags"></i> Metadata</button>
+                <button class="action-btn" onclick="UmbrellaTools.open('compare')"><i class="fa fa-columns"></i> Compare PDFs</button>
+                <button class="action-btn" onclick="UmbrellaTools.open('chat')"><i class="fa fa-comments"></i> Chat with PDF</button>
+            </div>
+        </div>
         <div id="noResults" class="no-results" style="display:none; text-align:center; padding:20px; font-size:0.8rem; color:#999;">Aucun outil trouvé...</div>
     </div>
     <div id="compressOptions" style="display:none; margin: 10px 15px;">
@@ -477,12 +504,12 @@
 <div id="characterAnimation"></div>
 
 <div id="versionBadge" class="version-badge" onclick="checkForAppUpdate()">
-    <i class="fa fa-code-branch"></i> v3.0.0
+    <i class="fa fa-code-branch"></i> v3.1.0
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
 <script>
-const BASE_URL = "https://umbrella-free-pdf.onrender.com";
+const BASE_URL = /^https?:$/.test(location.protocol) && location.hostname ? location.origin : "https://umbrella-free-pdf.onrender.com";
 let currentRoute = "";
 let selectedFiles = [];
 let selectedPages = new Set();
@@ -2781,5 +2808,6 @@ document.addEventListener('DOMContentLoaded', () => {
         setTimeout(showPromoBanner, 2000);
     });
     </script>
+<script src="/static/js/ui.js"></script>
 </body>
 </html>

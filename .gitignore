@@ -42,3 +42,9 @@ Thumbs.db
 # --- LOGS ---
 *.log
 logs/
+
+# v3.1
+.env
+.pytest_cache/
+__pycache__/
+*.pyc

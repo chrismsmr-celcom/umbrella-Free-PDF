@@ -2,11 +2,11 @@
     "name": "Umbrella PDFconvert",
     "short_name": "Umbrella",
     "description": "Convertissez et gérez vos PDF en toute simplicité.",
-    "start_url": "/index.html",
+    "start_url": "/",
     "scope": "/",
     "display": "standalone",
-    "background_color": "#ffffff",
-    "theme_color": "#2563eb", 
+    "background_color": "#311038",
+    "theme_color": "#311038",
     "orientation": "portrait",
     "icons": [
         {

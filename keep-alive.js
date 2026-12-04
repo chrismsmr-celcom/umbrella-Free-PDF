@@ -4,8 +4,8 @@ const http = require('http');
 // Configuration - Changez ces URLs
 const URLS = [
   'https://umbrella-free-pdf.onrender.com',
-  'https://umbrella-free-pdf.onrender.com/api/health',
-  'https://umbrella-free-pdf.onrender.com/status'
+  'https://umbrella-free-pdf.onrender.com/health',
+  'https://umbrella-free-pdf.onrender.com/keep-alive'
 ];
 
 // User-Agents aléatoires pour simuler différents navigateurs

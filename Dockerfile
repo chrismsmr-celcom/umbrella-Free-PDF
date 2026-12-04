@@ -1,100 +1,40 @@
-# Utiliser l'image Python slim comme base
-FROM python:3.10-slim-bookworm AS builder
-
-# Optimisations Python
-ENV PYTHONDONTWRITEBYTECODE=1
-ENV PYTHONUNBUFFERED=1
-
-# Installation des dépendances de build
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    gcc \
-    g++ \
+# ---------- Étape 1 : build des dépendances Python ----------
+FROM python:3.12-slim-bookworm AS builder
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+RUN apt-get update && apt-get install -y --no-install-recommends gcc g++ \
     && rm -rf /var/lib/apt/lists/*
-
-# Copie des requirements pour l'installation
 COPY requirements.txt .
+RUN pip install --no-cache-dir --upgrade pip \
+    && pip install --no-cache-dir --prefix=/install -r requirements.txt
 
-# Installation des dépendances Python (cache Docker)
-RUN pip install --no-cache-dir --upgrade pip && \
-    pip install --no-cache-dir -r requirements.txt
+# ---------- Étape 2 : image finale ----------
+FROM python:3.12-slim-bookworm
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
+    HOME=/home/umbrella_user TMPDIR=/tmp/umbrella NUMBA_CACHE_DIR=/tmp/numba_cache \
+    PYTHONPATH=/app OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
 
-# Étape finale (plus petite)
-FROM python:3.10-slim-bookworm
-
-# Optimisations Python
-ENV PYTHONDONTWRITEBYTECODE=1
-ENV PYTHONUNBUFFERED=1
-
-# Configuration LibreOffice & Temp
-ENV HOME=/home/umbrella_user
-ENV TMPDIR=/tmp/umbrella
-ENV NUMBA_CACHE_DIR=/tmp/numba_cache
-
-# Installation des dépendances système
+# Java est requis par tabula-py (PDF -> Excel)
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    ca-certificates \
-    curl \
-    gnupg \
-    wget \
-    # OCR et traitement d'images
-    tesseract-ocr \
-    tesseract-ocr-fra \
-    tesseract-ocr-eng \
-    ghostscript \
-    poppler-utils \
-    # LibreOffice (conversion Office)
-    libreoffice-writer \
-    libreoffice-calc \
-    libreoffice-impress \
-    default-jre-headless \
-    fonts-liberation \
-    fonts-dejavu \
-    # Dépendances système
-    libgl1 \
-    libglib2.0-0 \
-    libgdk-pixbuf2.0-0 \
-    libpango-1.0-0 \
-    libharfbuzz0b \
-    libpangoft2-1.0-0 \
-    && apt-get clean \
-    && rm -rf /var/lib/apt/lists/*
+    ca-certificates curl \
+    tesseract-ocr tesseract-ocr-fra tesseract-ocr-eng ghostscript poppler-utils \
+    libreoffice-writer libreoffice-calc libreoffice-impress default-jre-headless \
+    fonts-liberation fonts-dejavu \
+    libgl1 libglib2.0-0 libgdk-pixbuf2.0-0 libpango-1.0-0 libharfbuzz0b libpangoft2-1.0-0 \
+    && apt-get clean && rm -rf /var/lib/apt/lists/*
 
-# Installation de ocrmypdf via pip (plus fiable)
-RUN pip install --no-cache-dir ocrmypdf
-
-# Création de l'utilisateur non-root
-RUN useradd -m -u 1000 umbrella_user && \
-    mkdir -p /app /tmp/umbrella /tmp/umbrella_scans /tmp/libreoffice /tmp/numba_cache && \
-    chown -R umbrella_user:umbrella_user /app /tmp/umbrella /tmp/umbrella_scans /tmp/libreoffice /tmp/numba_cache
+RUN useradd -m -u 1000 umbrella_user \
+    && mkdir -p /app /tmp/umbrella /tmp/umbrella_scans /tmp/libreoffice /tmp/numba_cache \
+    && chown -R umbrella_user:umbrella_user /app /tmp/umbrella /tmp/umbrella_scans /tmp/libreoffice /tmp/numba_cache
 
 WORKDIR /app
-
-# Copie des dépendances Python depuis builder
-COPY --from=builder /usr/local/lib/python3.10/site-packages /usr/local/lib/python3.10/site-packages
-COPY --from=builder /usr/local/bin /usr/local/bin
-
-# Copie du code source
+COPY --from=builder /install /usr/local
 COPY --chown=umbrella_user:umbrella_user . .
 
-# Configuration des permissions
-RUN chmod -R 755 /app && \
-    chmod 755 /tmp/umbrella /tmp/umbrella_scans
+HEALTHCHECK --interval=30s --timeout=10s --start-period=20s --retries=3 \
+    CMD curl -fs http://localhost:${PORT:-10000}/health || exit 1
 
-# Variables d'environnement pour l'optimisation
-ENV PYTHONPATH=/app
-ENV OMP_NUM_THREADS=1
-ENV MKL_NUM_THREADS=1
-ENV OPENBLAS_NUM_THREADS=1
-
-# Health check
-HEALTHCHECK --interval=30s --timeout=10s --start-period=10s --retries=3 \
-    CMD curl -f http://localhost:${PORT:-10000}/ || exit 1
-
-# Passage à l'utilisateur non-root
 USER umbrella_user
-
-# Exposition du port
 EXPOSE 10000
 
-# Script de démarrage optimisé
-CMD ["sh", "-c", "uvicorn main:app --host 0.0.0.0 --port ${PORT:-10000} --workers 1 --limit-concurrency 10 --timeout-keep-alive 120 --no-access-log --log-level warning"]
+# --forwarded-allow-ips : derrière le proxy Render, pour que les URLs (QR code de scan) soient en https
+CMD ["sh", "-c", "uvicorn main:app --host 0.0.0.0 --port ${PORT:-10000} --workers 1 --limit-concurrency 40 --timeout-keep-alive 120 --proxy-headers --forwarded-allow-ips='*' --no-access-log --log-level warning"]

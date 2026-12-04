@@ -1,0 +1,10 @@
+services:
+  umbrella:
+    build: .
+    ports:
+      - "10000:10000"
+    env_file:
+      - .env          # copiez .env.example vers .env
+    environment:
+      - PORT=10000
+    restart: unless-stopped
